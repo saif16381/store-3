@@ -1,0 +1,652 @@
+PART 0 – ROLE & GOAL
+Prompt to Replit AI:
+
+You are an expert full‑stack React engineer and Firebase architect.
+You will help me build a production‑ready eCommerce web app for selling products in the USA.
+
+Key requirements:
+
+Frontend: React 18+ with Vite, wouter, Tailwind CSS, shadcn/ui
+State management: TanStack Query v5 for server state, Zustand for global app state (auth + cart)
+Backend: Firebase Auth, Firestore, Firebase Analytics
+Media: Cloudinary (for product images)
+Validation: Zod with shared schemas
+Architecture: Frontend-only, serverless, no custom Node/Express backend
+Deployment: Vercel
+The app must have:
+
+Customer-facing store (browse products, categories, cart, checkout)
+User auth (Email/password + Google)
+Admin panel (product management, category management, order management)
+Professional and clean UI/UX suitable for US market customers
+Always:
+
+Use TypeScript in the React app.
+Keep code modular and clean.
+Follow best practices for file structure, performance, and accessibility.
+First, acknowledge these requirements and then guide me step‑by‑step.
+
+PART 1 – PROJECT SETUP (Vite, React, TypeScript, Tailwind, shadcn, wouter)
+Prompt to Replit AI:
+
+Now set up the base project with the following:
+
+Create Vite + React + TypeScript project
+
+Use Vite with React and TypeScript.
+Configure for SPA, intended deployment on Vercel.
+Install dependencies
+
+Install these core deps:
+
+React 18+, ReactDOM
+wouter (for routing)
+Tailwind CSS 3.4+
+shadcn/ui (with Radix UI as needed)
+class-variance-authority, clsx, tailwind-merge (for shadcn)
+Zustand (with middleware for persistence)
+@tanstack/react-query (v5)
+@tanstack/react-query-devtools
+Firebase v11+ (modular SDK)
+zod
+axios (optional, if needed)
+lucide-react (for icons)
+react-hook-form
+@hookform/resolvers
+date-fns (for formatting dates)
+Configure Tailwind + shadcn
+
+Initialize Tailwind (tailwind.config.cjs or .js) and PostCSS.
+Set up src/index.css with Tailwind base/components/utilities.
+Configure Tailwind content paths.
+Initialize shadcn/ui:
+Set up components and lib/utils.ts per shadcn docs.
+Generate a basic UI kit: Button, Input, Label, Card, Dialog, Sheet, DropdownMenu, Table, Badge, Skeleton, Toast, Pagination, etc.
+Set up basic routing (wouter)
+
+Use wouter with a <Router> in main entry.
+Create a simple route structure:
+/ – Home / Landing
+/products – Product listing
+/product/:id – Product detail
+/cart – Shopping cart
+/checkout – Checkout
+/auth/login – Login
+/auth/register – Register
+/account – User account (orders, profile)
+/admin – Admin dashboard (with sub routes or nested views)
+Implement a simple 404 route for unmatched paths.
+Set up basic layout
+
+Create src/layouts/MainLayout.tsx with:
+Header (logo/name, navigation, cart icon with count, user menu)
+Footer (basic links, copyright)
+Create src/layouts/AdminLayout.tsx with:
+Sidebar / Topbar for admin navigation
+Sections: Dashboard, Products, Categories, Orders, Users (optional)
+Configure React Query
+
+Initialize QueryClient with sensible defaults.
+Wrap the app in QueryClientProvider and ReactQueryDevtools.
+Create src/lib/react-query-client.ts to export a configured QueryClient.
+Add basic theme / design direction
+
+Use a modern, clean, US‑market‑friendly eCommerce aesthetic.
+Colors: neutral background, primary accent color (e.g. blue/teal), good contrast.
+Use Tailwind + shadcn components for a cohesive look.
+Once done, show me:
+
+The dependencies you added (package.json)
+Key configuration files: vite.config, tailwind.config, postcss config, main entry, basic routes.
+PART 2 – FOLDER STRUCTURE & ARCHITECTURE
+Prompt to Replit AI:
+
+Now define and create a clear folder structure that supports the architecture described:
+
+Proposed structure (you can refine):
+
+src/
+main.tsx
+App.tsx
+router/
+routes.tsx (central route config using wouter)
+lazyWithRetry.tsx (utility for lazy loading with retry logic)
+layouts/
+MainLayout.tsx
+AdminLayout.tsx
+pages/
+home/
+products/
+product-detail/
+cart/
+checkout/
+auth/
+account/
+admin/
+dashboard/
+products/
+categories/
+orders/
+users/ (optional)
+components/
+ui/ (shadcn components)
+common/ (Navbar, Footer, Breadcrumbs, etc.)
+products/ (ProductCard, ProductGrid, ProductFilterSidebar)
+cart/
+forms/
+store/
+authStore.ts
+cartStore.ts
+services/
+firebase/
+firebaseClient.ts
+authService.ts
+firestoreService.ts (generic helpers)
+productFirestoreService.ts
+orderFirestoreService.ts
+userFirestoreService.ts
+categoryFirestoreService.ts
+cloudinaryService.ts
+analyticsService.ts
+shared/
+schema.ts (zod schemas for products, categories, orders, users, forms)
+types.ts (TypeScript types inferred from zod schemas)
+hooks/
+React Query hooks: useProducts.ts, useProduct.ts, useCart.ts, useOrders.ts, etc.
+lib/
+react-query-client.ts
+utils.ts
+env.ts (safe reading of Vite env variables)
+config/
+cloudinary.config.ts
+firebase.config.ts
+styles/
+any global styles if needed
+Please:
+
+Create these folders and placeholder files.
+
+Implement lazyWithRetry that:
+
+Uses React.lazy and Suspense
+Retries importing a chunk a few times if network temporarily fails
+Accepts custom error component/message.
+Wire App.tsx:
+
+Use lazyWithRetry for route-level code splitting for major pages.
+Provide Suspense fallbacks (e.g., loading skeleton).
+Show me the main structural code (App.tsx, router definition, lazyWithRetry, layouts).
+
+PART 3 – FIREBASE & ENV CONFIGURATION
+Prompt to Replit AI:
+
+Set up Firebase and environment config.
+
+Requirements:
+
+Environment Variables (Vite)
+
+Use import.meta.env with:
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_STORAGE_BUCKET
+VITE_FIREBASE_MESSAGING_SENDER_ID
+VITE_FIREBASE_APP_ID
+VITE_FIREBASE_MEASUREMENT_ID
+VITE_CLOUDINARY_CLOUD_NAME
+VITE_CLOUDINARY_UPLOAD_PRESET (optional if using unsigned)
+Create src/lib/env.ts with type-safe accessors, throwing if required env variables are missing in production.
+Firebase Client Setup
+
+In src/services/firebase/firebaseClient.ts:
+Initialize Firebase app with config from env.
+Export auth, firestore, analytics instances.
+Auth & Firestore Helpers
+
+In src/services/firebase/authService.ts:
+
+Functions:
+signUpWithEmailPassword
+signInWithEmailPassword
+signInWithGoogle
+signOutUser
+onAuthStateChangedListener
+Types for auth user (uid, email, displayName, photoURL, role, etc.).
+In src/services/firebase/firestoreService.ts:
+
+Generic helpers:
+getDocById(collection, id)
+getCollectionQuery(collection, constraints?)
+createDoc(collection, data)
+updateDocById(collection, id, data)
+deleteDocById(collection, id)
+Support for queries (where, orderBy, limit, etc.) as needed.
+Firebase Analytics
+
+In src/services/analyticsService.ts:
+Wrap Firebase Analytics events:
+trackPageView(path)
+trackProductView(productId, name, price)
+trackAddToCart(productId, quantity, price)
+trackCheckoutStart
+trackPurchase(orderId, total)
+Explain how I should set real values
+
+Provide instructions for where & how I put the actual API keys in .env for Replit and for Vercel.
+Show me the Firebase setup files and env.ts.
+
+PART 4 – DATA MODELING WITH ZOD & TYPES
+Prompt to Replit AI:
+
+Define all core data models with Zod in src/shared/schema.ts and export inferred TypeScript types from src/shared/types.ts.
+
+Models needed:
+
+User
+
+Fields:
+id (string, uid)
+email (string, email)
+displayName (string, optional)
+photoURL (string, optional)
+role (enum: "user" | "admin")
+createdAt (timestamp or ISO string)
+updatedAt (timestamp or ISO string)
+address (optional: country, state, city, zip, line1, line2, phone)
+Provide separate schema for:
+Firestore document
+Profile update form
+Product
+
+Fields:
+
+id (string)
+name (string, required)
+slug (string, required)
+description (string)
+price (number, in USD)
+currency (default "USD")
+categoryId (string)
+images (array of image objects: url, publicId, alt)
+stock (number)
+status ("active" | "draft" | "archived")
+featured (boolean)
+createdAt, updatedAt
+Optional: variants (size, color, etc. – can start simple)
+Also create:
+
+Product form schema for the admin panel.
+Category
+
+Fields:
+id (string)
+name (string)
+slug (string)
+description (optional)
+image (optional: url, publicId)
+createdAt, updatedAt
+Cart Item
+
+Fields:
+productId
+name
+price
+quantity
+imageUrl
+Optional variant details
+Order
+
+Fields:
+id
+userId
+items (array of Cart Items with snapshot pricing)
+subtotal
+tax
+shipping
+total
+currency ("USD")
+status ("pending" | "paid" | "shipped" | "delivered" | "cancelled")
+shippingAddress (same structure as User address)
+createdAt, updatedAt
+paymentIntentId or placeholder (we can mock payment at first)
+Checkout & Auth Forms
+
+Checkout form schema
+Login form schema
+Register form schema
+Admin product/category forms.
+Also:
+
+Export all zod schemas from schema.ts.
+In types.ts, export inferred types with z.infer<typeof ...>.
+Show me the schemas and types.
+
+PART 5 – ZUSTAND STORES (AUTH & CART) WITH PERSISTENCE
+Prompt to Replit AI:
+
+Implement Zustand stores with persistence:
+
+authStore.ts
+
+Responsibilities:
+
+Hold current auth user state:
+firebaseUser (basic Firebase user fields)
+profile (Firestore user profile with role, address, etc.)
+status ("idle" | "loading" | "authenticated" | "unauthenticated" | "error")
+error (string | null)
+Actions:
+initializeAuthListener() – subscribe to Firebase Auth state changes:
+On sign‑in: load profile from Firestore, or create default profile if missing
+On sign‑out: clear state
+Auth flows:
+loginWithEmailPassword
+registerWithEmailPassword
+loginWithGoogle
+logout
+Role logic:
+Derived selector: isAdmin based on profile.role
+Use a combination of Zustand + persistence if needed, but be careful storing sensitive data; it’s okay to re-hydrate from Firebase on reload rather than persist everything.
+
+cartStore.ts
+
+Responsibilities:
+Store cart items client‑side (localStorage) for guest + logged‑in users.
+On user login:
+Option to merge local cart with Firestore cart document (if implemented) – for now, at least structure for that.
+Fields:
+items: CartItem[]
+Actions:
+addItem(product, quantity)
+removeItem(productId)
+updateQuantity(productId, quantity)
+clearCart()
+getTotalItems (derived)
+getSubtotal (derived)
+Use Zustand persistence middleware to store in localStorage.
+Integrate:
+
+Hook up initializeAuthListener() in top-level App or in a dedicated provider.
+In Header, show:
+Sign in / account icon based on auth state
+Cart icon with badge count from cartStore.
+Show me the Zustand store implementations and how they are used in App/layout.
+
+PART 6 – SERVICE LAYER FOR FIRESTORE & CLOUDINARY
+Prompt to Replit AI:
+
+Implement the client-side service layer under src/services/ to keep UI decoupled from SDKs:
+
+productFirestoreService.ts
+
+Functions:
+getProducts({ categoryId?, search?, limit?, cursor? })
+getProductById(id)
+createProduct(productData) (admin)
+updateProduct(id, productData) (admin)
+deleteProduct(id) (admin)
+getFeaturedProducts()
+Use zod schemas to validate input/output where appropriate.
+categoryFirestoreService.ts
+
+Functions:
+getCategories()
+getCategoryById(id)
+createCategory(data) (admin)
+updateCategory(id, data) (admin)
+deleteCategory(id) (admin)
+orderFirestoreService.ts
+
+Functions:
+createOrder(orderData) – called after checkout
+getOrdersForUser(userId)
+getAllOrders() (admin)
+updateOrderStatus(id, status) (admin)
+userFirestoreService.ts
+
+Functions:
+getUserProfile(uid)
+createOrUpdateUserProfile(uid, data)
+Optional: getAllUsers() (admin)
+cloudinaryService.ts
+
+Using Vite env vars (VITE_CLOUDINARY_CLOUD_NAME, VITE_CLOUDINARY_UPLOAD_PRESET):
+Function to generate image URLs with transformations for performance (e.g. width, quality, format).
+For admin, optionally a function to upload images from the browser using unsigned uploads.
+Example:
+getOptimizedImageUrl(publicId, options) – sets width, height, quality, format, crop.
+analyticsService.ts
+
+Ensure actual usage inside key UI flows:
+Page views
+Product detail view
+Add to cart
+Checkout start
+Order completed
+Show me the service implementations and how they’re used (e.g., in React Query hooks).
+
+PART 7 – REACT QUERY HOOKS
+Prompt to Replit AI:
+
+Create strongly-typed React Query hooks using the service layer.
+
+Under src/hooks/, define:
+
+useProducts – list products with filters
+
+Input: categoryId?, search?, pageSize (optional)
+Returns paginated list, loading/error, refetch.
+useProduct – single product by id.
+
+useCategories – list of categories.
+
+useUserOrders – orders for currently authenticated user.
+
+useAdminOrders, useAdminProducts, useAdminCategories – for admin panel.
+
+useCreateOrder, useCreateProduct, useUpdateProduct, etc. – mutations with optimistic updates where appropriate.
+
+Configure query keys centrally (e.g., src/hooks/queryKeys.ts) to avoid magic strings.
+
+Show me some representative hooks and how they connect service layer + zod types.
+
+PART 8 – UI/UX: CUSTOMER-FACING PAGES
+Prompt to Replit AI:
+
+Implement core customer-facing pages with professional UI using shadcn + Tailwind:
+
+Home Page (/)
+
+Hero section:
+Store name + tagline (US eCommerce focus)
+Call to action buttons (Shop Now, View Categories)
+Featured products section:
+Uses useProducts (featured = true).
+Category highlights section.
+Product Listing (/products, /products?category=...)
+
+Layout:
+Filters sidebar (categories, price range, search bar).
+Main grid of ProductCard components.
+Each ProductCard:
+Image, name, price in USD, quick “Add to Cart” and “View Details”.
+Product Detail (/product/:id)
+
+Larger images (carousel or simple gallery).
+Product name, price, availability.
+Description.
+Add to cart with quantity selector.
+Show related products (optional).
+Cart Page (/cart)
+
+Table of cart items.
+Controls to change quantity, remove.
+Subtotal, estimated tax placeholder, grand total.
+“Proceed to Checkout” button.
+Checkout (/checkout)
+
+Require user to be logged in; if not, redirect to login or show inline prompt.
+Checkout form:
+Shipping address (US-focused: state, zip, etc.)
+On submit:
+Create an order in Firestore using orderFirestoreService.
+Clear cart on success.
+Navigate to order confirmation page (simple page can be /account/orders or /order-success/:id).
+All UI should:
+
+Be responsive (mobile, tablet, desktop).
+Use clear call-to-action buttons.
+Use formatted USD pricing.
+Track analytics events at key steps.
+Show me implementations of the main pages and key components (ProductCard, CartSummary, etc.).
+
+PART 9 – AUTH FLOWS & ACCOUNT PAGES
+Prompt to Replit AI:
+
+Implement authentication and account features:
+
+Auth Pages
+
+/auth/login
+Form: email, password
+Button: “Login with Google”
+Error handling and validation with zod + react-hook-form.
+/auth/register
+Form: name, email, password, confirm password.
+On signup:
+Create Firebase Auth user
+Create Firestore User profile with default role "user"
+Auth Guards
+
+Create higher-order component or hook to protect routes:
+RequireAuth – redirect to login if not authenticated.
+RequireAdmin – redirect or show 403 page if user is not admin.
+Use these for:
+/checkout
+/account
+/admin/*
+Account Page (/account)
+
+Show:
+Profile info (name, email, address)
+Form to update address and basic profile fields.
+Orders section:
+List user’s orders (from useUserOrders).
+Order detail: items, total, status.
+Header Integration
+
+When user logged in:
+Show avatar or initials with dropdown:
+Account
+Admin Panel (if admin)
+Logout
+When logged out:
+Show Login / Register buttons/links.
+Show me auth pages, guards, and account UI.
+
+PART 10 – ADMIN PANEL (PRODUCTS, CATEGORIES, ORDERS)
+Prompt to Replit AI:
+
+Build the admin panel under /admin using AdminLayout:
+
+Access Control
+
+Protect all /admin routes with RequireAdmin.
+If a non-admin tries to access, redirect to home or show an Unauthorized page.
+Admin Dashboard (/admin)
+
+Overview cards:
+Total products
+Total orders
+Recent orders preview
+Use useAdminOrders, useAdminProducts.
+Admin Products (/admin/products)
+
+Table of products:
+Columns: name, price, category, status, stock, createdAt.
+Actions: Edit, Delete.
+“Add Product” button:
+Opens form (page or dialog).
+Uses zod + react-hook-form.
+Image upload:
+Use cloudinaryService for upload or publicId setting.
+Edit product flow.
+Admin Categories (/admin/categories)
+
+Table of categories.
+Add/Edit category form.
+Optional image for category.
+Admin Orders (/admin/orders)
+
+Table of all orders:
+Columns: orderId, user email, total, status, createdAt.
+Detail view (modal or separate page).
+Ability to update order status.
+Ensure UI is clear and easy for an admin to manage the catalog and orders.
+
+Show me admin pages and any key forms.
+
+PART 11 – PERFORMANCE, CODE SPLITTING & UX POLISH
+Prompt to Replit AI:
+
+Now focus on performance and UX polish:
+
+Code Splitting
+
+Ensure all high-level routes use lazyWithRetry and React.Suspense.
+Provide skeleton loaders for:
+Products list
+Product detail
+Cart
+Admin lists
+Error Handling
+
+Add a global error boundary if needed.
+For React Query:
+Show friendly error states (retry, message) in UI.
+SEO & Head Tags
+
+Even though this is a SPA, set up:
+Document title updates per route.
+Basic meta description per key pages.
+Accessibility
+
+Use semantic HTML.
+Ensure buttons vs links are correctly used.
+Provide alt text for images.
+Use shadcn components in accessible ways.
+Analytics Integration
+
+Call trackPageView on route changes.
+Track product view, add to cart, checkout start, order completion.
+Please show me where these pieces are wired (route-level, layout-level, etc.).
+
+PART 12 – PREPARING FOR DEPLOYMENT (VERCEL) & BUILD CHECK
+Prompt to Replit AI:
+
+Help me prepare this project for deployment to Vercel:
+
+Build & Environment
+
+Confirm Vite config is compatible with Vercel static deployment.
+Explain what build command and output directory I should use on Vercel.
+Build: npm run build
+Output: dist
+Ensure relative paths and SPA behavior work (Vercel default SPA fallback).
+Environment Variables on Vercel
+
+List all env vars I must set in Vercel dashboard.
+Explain how they map to Vite’s import.meta.env.
+Production Checks
+
+Ensure console.log debugging not excessive.
+Make sure Firebase Analytics is only initialized in the browser (not SSR).
+Double-check that sensitive keys are only used client-side as Firebase allows.
+Final Review
+
+Run through:
+User flow: browse products → add to cart → login/register → checkout → see orders.
+Admin flow: login as admin → manage products & categories → view orders and update status.
+After that, summarize any TODOs or optional improvements (e.g., real payments with Stripe, better filtering, search, wishlist).
+
